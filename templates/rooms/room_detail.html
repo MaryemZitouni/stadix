@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load room_tags %}
+{% block title %}{{ room.name }} — Studix{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/rooms.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="rooms-container">
+
+    <!-- Header -->
+    <div class="room-detail-header">
+        <div class="room-detail-info">
+            <span class="room-subject">{{ room.get_subject_display }}</span>
+            <h1>{{ room.name }}</h1>
+            <p>{{ room.description }}</p>
+            <div class="room-stats" style="margin-top:12px; color:rgba(255,255,255,0.8)">
+                <span>👥 {{ room.member_count }} membres</span>
+                <span>📄 {{ room.course_count }} PDFs</span>
+                <span>👤 Créé par <strong>{{ room.created_by.username }}</strong></span>
+            </div>
+        </div>
+        <div class="room-detail-actions">
+            {% if is_member %}
+                <span class="joined-tag">✓ Membre</span>
+                {% if request.user != room.created_by %}
+                <a href="{% url 'room_leave' room.pk %}" class="btn-danger">Quitter</a>
+                {% endif %}
+            {% else %}
+                <a href="{% url 'room_join' room.pk %}" class="btn-primary">Rejoindre</a>
+            {% endif %}
+
+            <!-- Actions admin/créateur -->
+            {% if request.user == room.created_by or is_admin %}
+            <div style="display:flex; gap:8px; margin-top:8px;">
+                <a href="{% url 'room_edit' room.pk %}" class="btn-outline" style="color:white; border-color:rgba(255,255,255,0.5);">
+                    ✏️ Modifier
+                </a>
+                <a href="{% url 'room_delete' room.pk %}" class="btn-danger"
+                   onclick="return confirm('Supprimer cette room et tous ses contenus ?')">
+                    🗑️ Supprimer
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Upload PDF -->
+    {% if is_member or is_admin %}
+    <div class="section-card">
+        <h2 class="section-title">📤 Uploader un PDF</h2>
+        <form method="POST" action="{% url 'course_upload' room.pk %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="upload-row">
+                <div class="form-group" style="flex:1">
+                    <label>Titre du cours</label>
+                    {{ upload_form.title }}
+                </div>
+                <div class="form-group" style="flex:1">
+                    <label>Fichier PDF</label>
+                    {{ upload_form.pdf_file }}
+                </div>
+                <button type="submit" class="btn-primary upload-btn">📤 Uploader</button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+
+    <!-- Liste des cours -->
+    <div class="courses-section">
+        <h2 class="section-title">📄 Cours disponibles ({{ courses|length }})</h2>
+
+        {% if courses %}
+            {% for course in courses %}
+            <div class="course-card">
+
+                <!-- Header cours -->
+                <div class="course-header">
+                    <div class="course-info">
+                        <span class="course-pdf-icon">📄</span>
+                        <div>
+                            <h3 class="course-title">{{ course.title }}</h3>
+                            <span class="course-meta">
+                                Par <strong>{{ course.uploaded_by.username }}</strong>
+                                · {{ course.uploaded_at|date:"d/m/Y" }}
+                                · ⬇️ {{ course.download_count }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="course-actions">
+                        <!-- Like -->
+                        <form method="POST" action="{% url 'course_like' course.pk %}" style="display:inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-like {% if course.id in user_likes %}liked{% endif %}">
+                                {% if course.id in user_likes %}❤️{% else %}🤍{% endif %}
+                                {{ course.like_count }}
+                            </button>
+                        </form>
+
+                        <!-- Download -->
+                        {% if is_member or is_admin %}
+                        <a href="{% url 'course_download' course.pk %}" class="btn-outline btn-sm">
+                            ⬇️ Télécharger
+                        </a>
+                        {% endif %}
+
+                        <!-- Supprimer PDF (uploader ou admin) -->
+                        {% if request.user == course.uploaded_by or is_admin %}
+                        <a href="{% url 'course_delete' course.pk %}" class="btn-danger btn-sm"
+                           onclick="return confirm('Supprimer ce cours et ses commentaires ?')">
+                            🗑️
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Rating -->
+                <div class="course-rating">
+                    <span>Moyenne :</span>
+                    <div class="stars-display">
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= course.average_rating %}
+                                <span class="star filled">★</span>
+                            {% else %}
+                                <span class="star">☆</span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <span class="rating-value">({{ course.average_rating }}/5)</span>
+
+                    {% if is_member %}
+                    <form method="POST" action="{% url 'course_rate' course.pk %}" class="rate-form">
+                        {% csrf_token %}
+                        <span style="margin-left:10px;">Ta note :</span>
+                        {% for i in "12345" %}
+                        <button type="submit" name="value" value="{{ forloop.counter }}"
+                                class="star-btn {% if user_ratings|get_item:course.id >= forloop.counter %}active{% endif %}">
+                            ★
+                        </button>
+                        {% endfor %}
+                    </form>
+                    {% endif %}
+                </div>
+
+                <!-- Commentaires -->
+                <div class="comments-section">
+                    <h4>💬 Commentaires ({{ course.comments.count }})</h4>
+
+                    {% for comment in course.comments.all %}
+                    <div class="comment">
+                        <div class="comment-avatar">{{ comment.author.username|first|upper }}</div>
+                        <div class="comment-body">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <div>
+                                    <span class="comment-author">{{ comment.author.username }}</span>
+                                    <span class="comment-date">{{ comment.created_at|date:"d/m/Y" }}</span>
+                                </div>
+                                <!-- Supprimer commentaire (auteur ou admin) -->
+                                {% if request.user == comment.author or is_admin %}
+                                <a href="{% url 'comment_delete' comment.pk %}"
+                                   class="btn-icon delete-btn"
+                                   onclick="return confirm('Supprimer ce commentaire ?')"
+                                   style="font-size:0.85rem;">🗑️</a>
+                                {% endif %}
+                            </div>
+                            <p class="comment-text">{{ comment.content }}</p>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="no-comments">Aucun commentaire.</p>
+                    {% endfor %}
+
+                    <!-- Ajouter commentaire -->
+                    {% if is_member or is_admin %}
+                    <form method="POST" action="{% url 'course_comment' course.pk %}" class="comment-form">
+                        {% csrf_token %}
+                        {{ comment_form.content }}
+                        <button type="submit" class="btn-primary btn-sm">Commenter</button>
+                    </form>
+                    {% endif %}
+                </div>
+
+            </div>
+            {% endfor %}
+
+        {% else %}
+            <div class="empty-state">
+                <p>📭 Aucun cours uploadé.</p>
+                {% if is_member %}
+                    <p>Sois le premier à uploader un PDF !</p>
+                {% else %}
+                    <p><a href="{% url 'room_join' room.pk %}">Rejoins la room</a> pour uploader.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

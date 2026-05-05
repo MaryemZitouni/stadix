@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Planning — Studix{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/tasks.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="tasks-container">
+
+    <!-- Header -->
+    <div class="tasks-header">
+        <div>
+            <h1>📅 Planning Hebdomadaire</h1>
+            <p>Organise ta semaine de révision</p>
+        </div>
+        <a href="{% url 'task_list' %}" class="btn-outline">✅ Voir les Tâches</a>
+    </div>
+
+    <div class="planning-layout">
+
+        <!-- Formulaire ajout -->
+        <div class="section-card plan-form">
+            <h2 class="section-title">➕ Ajouter un cours</h2>
+            <form method="POST" action="{% url 'plan_create' %}">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label>Jour</label>
+                    {{ form.day }}
+                </div>
+                <div class="form-group">
+                    <label>Matière</label>
+                    {{ form.subject }}
+                </div>
+                <div class="form-group">
+                    <label>Heure</label>
+                    {{ form.time }}
+                </div>
+                <div class="form-group">
+                    <label>Note</label>
+                    {{ form.note }}
+                </div>
+                <button type="submit" class="btn-primary btn-full">➕ Ajouter</button>
+            </form>
+        </div>
+
+        <!-- Grille hebdomadaire -->
+        <div class="week-grid">
+            {% for day_key, day_data in planning.items %}
+            <div class="day-column">
+                <div class="day-header">{{ day_data.label }}</div>
+                <div class="day-items">
+                    {% for item in day_data.items %}
+                    <div class="plan-item">
+                        <div class="plan-item-info">
+                            {% if item.time %}
+                                <span class="plan-time">🕐 {{ item.time|time:"H:i" }}</span>
+                            {% endif %}
+                            <span class="plan-subject">{{ item.subject }}</span>
+                            {% if item.note %}
+                                <span class="plan-note">{{ item.note }}</span>
+                            {% endif %}
+                        </div>
+                        <a href="{% url 'plan_delete' item.pk %}"
+                           class="plan-delete"
+                           onclick="return confirm('Supprimer ?')">✕</a>
+                    </div>
+                    {% empty %}
+                    <div class="day-empty">Libre 😴</div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+    </div>
+</div>
+{% endblock %}

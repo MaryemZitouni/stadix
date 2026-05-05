@@ -1,0 +1,473 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Pomodoro — Studix{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pomodoro.css' %}">
+{% endblock %}
+
+{% block body_class %}pomodoro-page{% endblock %}
+
+{% block content %}
+<div class="pomodoro-container" id="pomodoroApp">
+
+    <!-- Header stats -->
+    <div class="pomo-stats-bar">
+        <div class="pomo-stat">
+            <span>🍅</span>
+            <span id="sessionCount">{{ total_sessions }}</span>
+            <span>sessions</span>
+        </div>
+        <div class="pomo-stat">
+            <span>⏱️</span>
+            <span id="totalHours">{{ total_hours }}</span>
+            <span>heures</span>
+        </div>
+        <div class="pomo-stat">
+            <span>🏆</span>
+            <span id="userPoints">{{ request.user.points }}</span>
+            <span>points</span>
+        </div>
+    </div>
+
+    <!-- Mode selector -->
+    <div class="mode-selector">
+        <button class="mode-btn active" data-mode="pomodoro" data-time="25">
+            🍅 Pomodoro
+        </button>
+        <button class="mode-btn" data-mode="short" data-time="5">
+            ☕ Pause courte
+        </button>
+        <button class="mode-btn" data-mode="long" data-time="15">
+            🛋️ Pause longue
+        </button>
+    </div>
+
+    <!-- Timer principal -->
+    <div class="timer-card">
+
+        <!-- Cercle SVG -->
+        <div class="timer-circle-wrapper">
+            <svg class="timer-svg" viewBox="0 0 200 200">
+                <!-- Cercle de fond -->
+                <circle cx="100" cy="100" r="90"
+                        fill="none" stroke="rgba(255,255,255,0.1)"
+                        stroke-width="8"/>
+                <!-- Cercle de progression -->
+                <circle cx="100" cy="100" r="90"
+                        fill="none" stroke="white"
+                        stroke-width="8"
+                        stroke-linecap="round"
+                        stroke-dasharray="565"
+                        stroke-dashoffset="0"
+                        transform="rotate(-90 100 100)"
+                        id="progressCircle"/>
+            </svg>
+
+            <!-- Texte du timer -->
+            <div class="timer-display">
+                <div class="timer-time" id="timerDisplay">25:00</div>
+                <div class="timer-mode" id="timerMode">Focus 🍅</div>
+            </div>
+        </div>
+
+        <!-- Contrôles -->
+        <div class="timer-controls">
+            <button class="ctrl-btn" id="resetBtn" onclick="resetTimer()">🔄</button>
+            <button class="start-btn" id="startBtn" onclick="toggleTimer()">▶ Démarrer</button>
+            <button class="ctrl-btn" id="skipBtn" onclick="skipSession()">⏭</button>
+        </div>
+
+        <!-- Cycle indicator -->
+        <div class="cycle-dots" id="cycleDots">
+            <span class="dot active"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+        </div>
+
+    </div>
+
+    <!-- Sons ambiance -->
+    <div class="sounds-section">
+        <h3>🎵 Sons d'ambiance</h3>
+        <div class="sounds-grid">
+
+            <div class="sound-card" id="sound-rain">
+                <div class="sound-icon">🌧️</div>
+                <div class="sound-name">Pluie</div>
+                <input type="range" class="volume-slider" min="0" max="1" step="0.1" value="0.5"
+                       onchange="setVolume('rain', this.value)">
+                <button class="sound-toggle" onclick="toggleSound('rain')">▶</button>
+            </div>
+
+            <div class="sound-card" id="sound-cafe">
+                <div class="sound-icon">☕</div>
+                <div class="sound-name">Café</div>
+                <input type="range" class="volume-slider" min="0" max="1" step="0.1" value="0.5"
+                       onchange="setVolume('cafe', this.value)">
+                <button class="sound-toggle" onclick="toggleSound('cafe')">▶</button>
+            </div>
+
+            <div class="sound-card" id="sound-lofi">
+                <div class="sound-icon">🎵</div>
+                <div class="sound-name">Lofi</div>
+                <input type="range" class="volume-slider" min="0" max="1" step="0.1" value="0.5"
+                       onchange="setVolume('lofi', this.value)">
+                <button class="sound-toggle" onclick="toggleSound('lofi')">▶</button>
+            </div>
+
+            <div class="sound-card" id="sound-nature">
+                <div class="sound-icon">🌿</div>
+                <div class="sound-name">Nature</div>
+                <input type="range" class="volume-slider" min="0" max="1" step="0.1" value="0.5"
+                       onchange="setVolume('nature', this.value)">
+                <button class="sound-toggle" onclick="toggleSound('nature')">▶</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Mode Focus -->
+    <button class="focus-btn" id="focusBtn" onclick="toggleFocusMode()">
+        🎯 Mode Focus
+    </button>
+
+    <!-- Overlay mode focus -->
+    <div class="focus-overlay" id="focusOverlay">
+        <div class="focus-timer">
+            <div id="focusTime">25:00</div>
+            <div id="focusMode">Focus 🍅</div>
+            <button onclick="toggleFocusMode()" class="exit-focus">
+                ✕ Quitter le mode focus
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<!-- Audio elements (sons générés par Web Audio API) -->
+<audio id="audio-bell" preload="auto">
+    <source src="{% static 'sounds/bell.mp3' %}" type="audio/mpeg">
+</audio>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CSRF_TOKEN = '{{ csrf_token }}';
+const SAVE_URL   = '{% url "pomodoro_save" %}';
+
+// ══════════════════════════════
+//  TIMER STATE
+// ══════════════════════════════
+let totalSeconds    = 25 * 60;
+let currentSeconds  = totalSeconds;
+let isRunning       = false;
+let interval        = null;
+let currentMode     = 'pomodoro';
+let cycleCount      = 0;
+let sessionDuration = 25;
+
+const MODES = {
+    pomodoro: { time: 25, label: 'Focus 🍅',        color: '#9b8ec4' },
+    short:    { time: 5,  label: 'Pause courte ☕',  color: '#8ec4b0' },
+    long:     { time: 15, label: 'Pause longue 🛋️', color: '#e8b4cb' },
+};
+
+// ══════════════════════════════
+//  AUDIO — Fichiers réels
+// ══════════════════════════════
+const audioFiles = {
+    rain:   new Audio("{% static 'sounds/rain.mp3' %}"),
+    cafe:   new Audio("{% static 'sounds/cafe.mp3' %}"),
+    lofi:   new Audio("{% static 'sounds/lofi.mp3' %}"),
+    nature: new Audio("{% static 'sounds/nature.mp3' %}"),
+};
+
+// Mettre tous en boucle
+Object.keys(audioFiles).forEach(key => {
+    audioFiles[key].loop   = true;
+    audioFiles[key].volume = 0.5;
+});
+
+const activeAudios = {};  // Sons en cours de lecture
+
+function toggleSound(type) {
+    const card = document.getElementById(`sound-${type}`);
+    const btn  = card.querySelector('.sound-toggle');
+    const audio = audioFiles[type];
+
+    if (activeAudios[type]) {
+        // Arrêter avec fade out
+        fadeOut(audio, type);
+        card.classList.remove('playing');
+        btn.textContent = '▶';
+    } else {
+        // Démarrer avec fade in
+        audio.currentTime = 0;
+        audio.play().then(() => {
+            activeAudios[type] = true;
+            fadeIn(audio);
+            card.classList.add('playing');
+            btn.textContent = '⏹';
+        }).catch(err => {
+            console.error('Erreur audio:', err);
+            showNotification('⚠️ Clique d\'abord sur la page pour activer l\'audio');
+        });
+    }
+}
+
+function fadeIn(audio) {
+    audio.volume = 0;
+    const targetVol = parseFloat(
+        audio.parentElement
+            ? audio.parentElement.querySelector('.volume-slider')?.value || 0.5
+            : 0.5
+    );
+    const step = 0.05;
+    const fade = setInterval(() => {
+        if (audio.volume < Math.min(targetVol, 1 - step)) {
+            audio.volume = Math.min(audio.volume + step, targetVol);
+        } else {
+            audio.volume = targetVol;
+            clearInterval(fade);
+        }
+    }, 80);
+}
+
+function fadeOut(audio, type) {
+    const step = 0.05;
+    const fade = setInterval(() => {
+        if (audio.volume > step) {
+            audio.volume = Math.max(audio.volume - step, 0);
+        } else {
+            audio.volume = 0;
+            audio.pause();
+            delete activeAudios[type];
+            clearInterval(fade);
+        }
+    }, 80);
+}
+
+function setVolume(type, value) {
+    const audio = audioFiles[type];
+    if (audio) {
+        audio.volume = parseFloat(value);
+    }
+}
+
+// ══════════════════════════════
+//  MODE SELECTOR
+// ══════════════════════════════
+document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', function () {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        setMode(this.dataset.mode);
+    });
+});
+
+function setMode(mode) {
+    currentMode     = mode;
+    sessionDuration = MODES[mode].time;
+    totalSeconds    = sessionDuration * 60;
+    currentSeconds  = totalSeconds;
+    isRunning       = false;
+    clearInterval(interval);
+
+    document.getElementById('startBtn').textContent = '▶ Démarrer';
+    document.getElementById('timerMode').textContent = MODES[mode].label;
+    document.querySelector('.timer-card').style.background =
+        `linear-gradient(135deg, ${MODES[mode].color}ee, ${MODES[mode].color}aa)`;
+
+    updateDisplay();
+    updateCircle();
+}
+
+// ══════════════════════════════
+//  TIMER CONTROLS
+// ══════════════════════════════
+function toggleTimer() {
+    isRunning ? pauseTimer() : startTimer();
+}
+
+function startTimer() {
+    isRunning = true;
+    document.getElementById('startBtn').textContent = '⏸ Pause';
+
+    interval = setInterval(() => {
+        currentSeconds--;
+        updateDisplay();
+        updateCircle();
+        if (currentSeconds <= 0) {
+            clearInterval(interval);
+            isRunning = false;
+            onTimerComplete();
+        }
+    }, 1000);
+}
+
+function pauseTimer() {
+    isRunning = false;
+    clearInterval(interval);
+    document.getElementById('startBtn').textContent = '▶ Continuer';
+}
+
+function resetTimer() {
+    isRunning = false;
+    clearInterval(interval);
+    currentSeconds = totalSeconds;
+    document.getElementById('startBtn').textContent = '▶ Démarrer';
+    updateDisplay();
+    updateCircle();
+}
+
+function skipSession() {
+    clearInterval(interval);
+    isRunning = false;
+    onTimerComplete();
+}
+
+// ══════════════════════════════
+//  TIMER COMPLETE
+// ══════════════════════════════
+function onTimerComplete() {
+    playBell();
+
+    if (currentMode === 'pomodoro') {
+        saveSession(sessionDuration);
+        cycleCount++;
+        updateCycleDots();
+        showNotification('🍅 Pomodoro terminé ! +15 points ✨');
+
+        setTimeout(() => {
+            if (cycleCount % 4 === 0) {
+                document.querySelector('[data-mode="long"]').click();
+            } else {
+                document.querySelector('[data-mode="short"]').click();
+            }
+        }, 1500);
+    } else {
+        showNotification('☕ Pause terminée ! Retour au focus 💜');
+        setTimeout(() => {
+            document.querySelector('[data-mode="pomodoro"]').click();
+        }, 1500);
+    }
+}
+
+// ══════════════════════════════
+//  DISPLAY
+// ══════════════════════════════
+function updateDisplay() {
+    const m = Math.floor(currentSeconds / 60).toString().padStart(2, '0');
+    const s = (currentSeconds % 60).toString().padStart(2, '0');
+    const timeStr = `${m}:${s}`;
+
+    document.getElementById('timerDisplay').textContent = timeStr;
+    document.getElementById('focusTime').textContent    = timeStr;
+    document.getElementById('focusMode').textContent    =
+        document.getElementById('timerMode').textContent;
+    document.title = `${timeStr} — Studix`;
+}
+
+function updateCircle() {
+    const circle = document.getElementById('progressCircle');
+    const offset = 565 * (1 - currentSeconds / totalSeconds);
+    circle.style.strokeDashoffset = offset;
+}
+
+function updateCycleDots() {
+    document.querySelectorAll('.dot').forEach((dot, i) => {
+        dot.classList.toggle('completed', i < cycleCount % 4);
+        dot.classList.toggle('active',    i === cycleCount % 4);
+    });
+}
+
+// ══════════════════════════════
+//  SAVE SESSION (AJAX)
+// ══════════════════════════════
+function saveSession(duration) {
+    fetch(SAVE_URL, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': CSRF_TOKEN,
+        },
+        body: JSON.stringify({ duration }),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.status === 'ok') {
+            document.getElementById('userPoints').textContent = data.points;
+            document.getElementById('totalHours').textContent =
+                Math.round(data.study_time / 60 * 10) / 10;
+            document.getElementById('sessionCount').textContent =
+                parseInt(document.getElementById('sessionCount').textContent) + 1;
+        }
+    })
+    .catch(err => console.error('Erreur sauvegarde:', err));
+}
+
+// ══════════════════════════════
+//  BELL SOUND (Web Audio)
+// ══════════════════════════════
+function playBell() {
+    try {
+        const ctx  = new (window.AudioContext || window.webkitAudioContext)();
+        const osc  = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.5);
+        gain.gain.setValueAtTime(0.4, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.8);
+        osc.start(ctx.currentTime);
+        osc.stop(ctx.currentTime + 1.8);
+    } catch(e) {}
+}
+
+// ══════════════════════════════
+//  FOCUS MODE
+// ══════════════════════════════
+let focusMode = false;
+
+function toggleFocusMode() {
+    focusMode = !focusMode;
+    const overlay = document.getElementById('focusOverlay');
+    const navbar  = document.querySelector('.navbar');
+
+    if (focusMode) {
+        overlay.classList.add('active');
+        if (navbar) navbar.style.display = 'none';
+        document.getElementById('focusBtn').textContent = '✕ Quitter le focus';
+        if (!isRunning) startTimer();
+    } else {
+        overlay.classList.remove('active');
+        if (navbar) navbar.style.display = 'flex';
+        document.getElementById('focusBtn').textContent = '🎯 Mode Focus';
+    }
+}
+
+// ══════════════════════════════
+//  NOTIFICATION
+// ══════════════════════════════
+function showNotification(msg) {
+    const div = document.createElement('div');
+    div.className   = 'pomo-notification';
+    div.textContent = msg;
+    document.body.appendChild(div);
+    setTimeout(() => div.classList.add('show'), 100);
+    setTimeout(() => {
+        div.classList.remove('show');
+        setTimeout(() => div.remove(), 500);
+    }, 3500);
+}
+
+// Init
+updateDisplay();
+updateCircle();
+setMode('pomodoro');
+</script>
+{% endblock %}

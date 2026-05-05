@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Notifications — Studix{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/notifications.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="notif-container">
+
+    <div class="notif-header">
+        <div>
+            <h1>🔔 Notifications</h1>
+            <p>{{ notifications|length }} notification(s)</p>
+        </div>
+        {% if notifications %}
+        <a href="{% url 'notif_clear' %}" class="btn-outline"
+           onclick="return confirm('Tout supprimer ?')">
+            🗑️ Tout effacer
+        </a>
+        {% endif %}
+    </div>
+
+    {% if notifications %}
+        {% for notif in notifications %}
+        <div class="notif-card {% if not notif.is_read %}unread{% endif %}">
+            <div class="notif-icon">
+                {% if notif.notif_type == 'comment' %}💬
+                {% elif notif.notif_type == 'like' %}❤️
+                {% elif notif.notif_type == 'rating' %}⭐
+                {% else %}🔔{% endif %}
+            </div>
+            <div class="notif-body">
+                <p class="notif-message">{{ notif.message }}</p>
+                <span class="notif-time">{{ notif.created_at|timesince }} ago</span>
+            </div>
+            {% if notif.link %}
+            <a href="{{ notif.link }}" class="notif-link">Voir →</a>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <p>🔕 Aucune notification pour l'instant.</p>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

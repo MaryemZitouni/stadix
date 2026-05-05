@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Studix{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+    <link rel="stylesheet" href="{% static 'css/navbar.css' %}">
+    <link rel="stylesheet" href="{% static 'css/darkmode.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+    {% if messages %}
+    <div class="messages-container">
+        {% for message in messages %}
+        <div class="message message-{{ message.tags }}">
+            {{ message }}
+            <span class="message-close" onclick="this.parentElement.remove()">✕</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if user.is_authenticated %}
+    <nav class="navbar">
+
+        <div class="nav-brand">
+            <a href="{% url 'dashboard' %}">📚 Studix</a>
+        </div>
+
+        <form method="GET" action="{% url 'search' %}" class="nav-search">
+            <input type="text" name="q" placeholder="🔍 Rechercher..."
+                   class="nav-search-input" value="{{ request.GET.q }}">
+        </form>
+
+        <div class="nav-links">
+            <a href="{% url 'dashboard' %}"
+               class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                🏠
+            </a>
+            <a href="{% url 'room_list' %}"
+               class="nav-link {% if 'rooms' in request.path %}active{% endif %}">
+                📖 Rooms
+            </a>
+            <a href="{% url 'task_list' %}"
+               class="nav-link {% if 'tasks' in request.path and 'planning' not in request.path %}active{% endif %}">
+                ✅ Tasks
+            </a>
+            <a href="{% url 'planning' %}"
+               class="nav-link {% if 'planning' in request.path %}active{% endif %}">
+                📅 Plan
+            </a>
+            <a href="{% url 'pomodoro' %}"
+               class="nav-link {% if 'pomodoro' in request.path %}active{% endif %}">
+                ⏱️ Focus
+            </a>
+        </div>
+
+        <div class="nav-user">
+
+            <div class="nav-points">🏆 {{ user.points }}</div>
+
+            <!-- Dark mode toggle -->
+            <div class="dark-toggle" onclick="toggleDarkMode()" title="Dark Mode">
+                <div class="toggle-switch"></div>
+                <span class="toggle-label" id="darkLabel">🌙</span>
+            </div>
+
+            <!-- Cloche -->
+            <div class="nav-bell-wrapper">
+                <a href="{% url 'notifications' %}" class="nav-bell">
+                    🔔
+                    <span class="bell-badge" id="notifBadge" style="display:none">0</span>
+                </a>
+            </div>
+
+            <!-- Avatar -->
+            <div class="nav-avatar-wrapper">
+                {% if user.avatar %}
+                    <img src="{{ user.avatar.url }}" alt="avatar" class="nav-avatar">
+                {% else %}
+                    <div class="nav-avatar-placeholder">
+                        {{ user.username|first|upper }}
+                    </div>
+                {% endif %}
+                <div class="nav-dropdown">
+                    <div class="nav-dropdown-header">
+                        <strong>{{ user.username }}</strong>
+                        <span>{{ user.get_level.icon }} {{ user.get_level.name }}</span>
+                    </div>
+                    <hr style="margin:8px 0; border-color:#f0f0f0;">
+                    <a href="{% url 'profile' %}">👤 Mon Profil</a>
+                    <a href="{% url 'notifications' %}">🔔 Notifications</a>
+                    <a href="{% url 'logout' %}" style="color:#e74c3c;">🚪 Déconnexion</a>
+                </div>
+            </div>
+
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="{% if user.is_authenticated %}main-with-nav{% endif %}">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    <script src="{% static 'js/darkmode.js' %}"></script>
+
+    {% if user.is_authenticated %}
+    <script>
+    function checkNotifications() {
+        fetch('{% url "notif_count" %}')
+            .then(r => r.json())
+            .then(data => {
+                const badge = document.getElementById('notifBadge');
+                if (data.count > 0) {
+                    badge.textContent = data.count > 9 ? '9+' : data.count;
+                    badge.style.display = 'flex';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }).catch(() => {});
+    }
+    checkNotifications();
+    setInterval(checkNotifications, 30000);
+    </script>
+    {% endif %}
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Recherche — Studix{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/notifications.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="notif-container">
+
+    <div class="notif-header">
+        <div>
+            <h1>🔍 Résultats de recherche</h1>
+            {% if query %}
+                <p>{{ total }} résultat(s) pour "<strong>{{ query }}</strong>"</p>
+            {% else %}
+                <p>Tape quelque chose pour rechercher</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Barre de recherche -->
+    <form method="GET" action="{% url 'search' %}" class="search-bar" style="margin-bottom:25px;">
+        <input type="text" name="q" value="{{ query }}"
+               placeholder="🔍 Rechercher rooms, PDFs..."
+               class="search-input">
+        <button type="submit" class="btn-primary">Rechercher</button>
+    </form>
+
+    {% if query %}
+
+        <!-- Study Rooms -->
+        {% if rooms %}
+        <div class="section-card" style="margin-bottom:20px;">
+            <h2 class="section-title">📖 Study Rooms ({{ rooms|length }})</h2>
+            {% for room in rooms %}
+            <div class="search-result-item">
+                <div class="result-icon">{{ room.get_subject_icon }}</div>
+                <div class="result-info">
+                    <a href="{% url 'room_detail' room.pk %}" class="result-title">
+                        {{ room.name }}
+                    </a>
+                    <p class="result-meta">
+                        {{ room.get_subject_display }} ·
+                        👥 {{ room.member_count }} membres ·
+                        📄 {{ room.course_count }} PDFs
+                    </p>
+                </div>
+                <a href="{% url 'room_detail' room.pk %}" class="btn-outline btn-sm">
+                    Voir →
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- PDFs -->
+        {% if courses %}
+        <div class="section-card">
+            <h2 class="section-title">📄 Cours PDF ({{ courses|length }})</h2>
+            {% for course in courses %}
+            <div class="search-result-item">
+                <div class="result-icon">📄</div>
+                <div class="result-info">
+                    <a href="{% url 'room_detail' course.room.pk %}" class="result-title">
+                        {{ course.title }}
+                    </a>
+                    <p class="result-meta">
+                        Dans : {{ course.room.name }} ·
+                        Par : {{ course.uploaded_by.username }} ·
+                        ⬇️ {{ course.download_count }}
+                    </p>
+                </div>
+                <a href="{% url 'course_download' course.pk %}" class="btn-outline btn-sm">
+                    ⬇️
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if not rooms and not courses %}
+        <div class="empty-state">
+            <p>😕 Aucun résultat pour "{{ query }}"</p>
+            <p>Essaie un autre mot-clé.</p>
+        </div>
+        {% endif %}
+
+    {% endif %}
+
+</div>
+{% endblock %}

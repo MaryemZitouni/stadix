@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} une Room — Studix{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <div class="section-card">
+        <h2 class="section-title">🏠 {{ action }} une Study Room</h2>
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Nom de la room</label>
+                {{ form.name }}
+            </div>
+            <div class="form-group">
+                <label>Matière</label>
+                {{ form.subject }}
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                {{ form.description }}
+            </div>
+            <div class="form-group">
+                <label>Image (optionnel)</label>
+                {{ form.image }}
+            </div>
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <button type="submit" class="btn-primary">{{ action }}</button>
+                <a href="{% url 'room_list' %}" class="btn-outline">Annuler</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

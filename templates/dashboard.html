@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Dashboard — Studix{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/rooms.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+
+    <!-- Hero Banner -->
+    <div class="dashboard-header">
+        <div class="welcome-section">
+            <p class="welcome-time" id="greetingTime"></p>
+            <h1>{{ user.username }} {{ level.icon }}</h1>
+            <p>Niveau : <strong style="color:{{ level.color }}">{{ level.name }}</strong>
+               · Membre depuis {{ user.date_joined|date:"M Y" }}</p>
+        </div>
+        <div class="header-stats">
+            <div class="stat-card">
+                <span class="stat-icon">🏆</span>
+                <span class="stat-value">{{ user.points }}</span>
+                <span class="stat-label">Points</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon">⏱️</span>
+                <span class="stat-value">{{ study_hours }}h</span>
+                <span class="stat-label">Étude</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon">🎖️</span>
+                <span class="stat-value">{{ badges|length }}</span>
+                <span class="stat-label">Badges</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-icon">📖</span>
+                <span class="stat-value">{{ user.joined_rooms.count }}</span>
+                <span class="stat-label">Rooms</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progression -->
+    <div class="progress-section">
+        <div class="progress-header">
+            <span>⚡ Progression vers <strong>{{ next_level }}</strong></span>
+            <span><strong>{{ progress }}%</strong></span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+    </div>
+
+    <!-- Badges -->
+    {% if badges %}
+    <div class="section-card">
+        <h2 class="section-title">🎖️ Badges obtenus</h2>
+        <div class="badges-grid">
+            {% for badge in badges %}
+            <div class="badge-item">
+                <span class="badge-icon">{{ badge.icon }}</span>
+                <span class="badge-name">{{ badge.name }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Accès rapide -->
+    <div class="quick-actions">
+        <h2 class="section-title">⚡ Accès rapide</h2>
+        <div class="actions-grid">
+            <a href="{% url 'room_list' %}" class="action-card">
+                <span class="action-icon">📖</span>
+                <span class="action-title">Study Rooms</span>
+                <span class="action-desc">{{ user.joined_rooms.count }} room(s) rejointe(s)</span>
+            </a>
+            <a href="{% url 'task_list' %}" class="action-card">
+                <span class="action-icon">✅</span>
+                <span class="action-title">To-Do List</span>
+                <span class="action-desc">{{ tasks_todo }} tâche(s) à faire</span>
+            </a>
+            <a href="{% url 'pomodoro' %}" class="action-card">
+                <span class="action-icon">⏱️</span>
+                <span class="action-title">Pomodoro</span>
+                <span class="action-desc">{{ study_hours }}h de focus total</span>
+            </a>
+            <a href="{% url 'planning' %}" class="action-card">
+                <span class="action-icon">📅</span>
+                <span class="action-title">Planning</span>
+                <span class="action-desc">Organise ta semaine</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Tâches récentes + Rooms rejointes -->
+    <div class="dashboard-bottom">
+
+        <!-- Tâches récentes -->
+        <div class="section-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h2 class="section-title" style="margin:0;">📋 Tâches récentes</h2>
+                <a href="{% url 'task_list' %}" class="btn-outline btn-sm">Voir tout</a>
+            </div>
+            {% if recent_tasks %}
+                {% for task in recent_tasks %}
+                <div class="mini-task priority-{{ task.priority }}">
+                    <span>{% if task.is_done %}✅{% else %}⬜{% endif %}</span>
+                    <span class="mini-task-title {% if task.is_done %}done-text{% endif %}">
+                        {{ task.title|truncatechars:35 }}
+                    </span>
+                    <span class="priority-badge priority-{{ task.priority }}">
+                        {{ task.get_priority_display }}
+                    </span>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p style="color:var(--text-light); font-size:0.9rem;">
+                    Aucune tâche. <a href="{% url 'task_list' %}">Crée-en une !</a>
+                </p>
+            {% endif %}
+        </div>
+
+        <!-- Rooms rejointes -->
+        <div class="section-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h2 class="section-title" style="margin:0;">📖 Mes Rooms</h2>
+                <a href="{% url 'room_list' %}" class="btn-outline btn-sm">Voir tout</a>
+            </div>
+            {% if my_rooms %}
+                {% for room in my_rooms %}
+                <a href="{% url 'room_detail' room.pk %}" class="mini-room">
+                    <span class="mini-room-icon">{{ room.get_subject_icon }}</span>
+                    <div>
+                        <div class="mini-room-name">{{ room.name }}</div>
+                        <div class="mini-room-meta">
+                            📄 {{ room.course_count }} PDFs · 👥 {{ room.member_count }}
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            {% else %}
+                <p style="color:var(--text-light); font-size:0.9rem;">
+                    Pas encore de room. <a href="{% url 'room_list' %}">Rejoins-en une !</a>
+                </p>
+            {% endif %}
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Salutation selon l'heure
+const hour = new Date().getHours();
+const greetings = {
+    morning:   'Bonjour ☀️',
+    afternoon: 'Bon après-midi 🌤️',
+    evening:   'Bonsoir 🌙',
+    night:     'Bonne nuit 🌟',
+};
+let greeting = hour < 12 ? greetings.morning
+             : hour < 17 ? greetings.afternoon
+             : hour < 21 ? greetings.evening
+             : greetings.night;
+
+document.getElementById('greetingTime').textContent = greeting;
+
+// Animer la barre de progression
+setTimeout(() => {
+    document.getElementById('progressFill').style.width = '{{ progress }}%';
+    document.getElementById('progressFill').style.transition = 'width 1.2s ease';
+}, 300);
+</script>
+{% endblock %}

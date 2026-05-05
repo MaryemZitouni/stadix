@@ -1,0 +1,243 @@
+/* ===== DARK MODE COZY ===== */
+body.dark {
+    --primary:       #b8a8e8;
+    --primary-dark:  #9b8ec4;
+    --primary-light: #d4c8f0;
+    --accent:        #f0c4d8;
+    --secondary:     #1a1628;
+    --text-dark:     #ede8ff;
+    --text-light:    #9888c0;
+    --white:         #1e1a2e;
+    --border:        #2e2845;
+    --shadow:        0 8px 32px rgba(0,0,0,0.35);
+    --shadow-lg:     0 16px 48px rgba(0,0,0,0.45);
+    background-color: #130f1f;
+}
+
+body.dark::before {
+    background: rgba(19,15,31,0.88);
+}
+
+/* Navbar */
+body.dark .navbar {
+    background: rgba(26,22,40,0.88);
+    border-bottom-color: rgba(155,142,196,0.15);
+}
+
+body.dark .nav-brand a {
+    background: linear-gradient(135deg, #b8a8e8, #f0c4d8);
+    -webkit-background-clip: text;
+    background-clip: text;
+}
+
+body.dark .nav-link        { color: #8878b0; }
+body.dark .nav-link:hover,
+body.dark .nav-link.active {
+    background: rgba(184,168,232,0.12);
+    color: #b8a8e8;
+}
+
+body.dark .nav-search-input {
+    background: rgba(155,142,196,0.08);
+    border-color: rgba(155,142,196,0.15);
+    color: #ede8ff;
+}
+
+body.dark .nav-search-input:focus {
+    border-color: #b8a8e8;
+    background: rgba(26,22,40,0.9);
+}
+
+body.dark .nav-dropdown {
+    background: rgba(30,26,46,0.96);
+    border-color: rgba(155,142,196,0.15);
+    box-shadow: 0 16px 50px rgba(0,0,0,0.5);
+}
+
+body.dark .nav-dropdown a      { color: #ede8ff; }
+body.dark .nav-dropdown a:hover {
+    background: rgba(184,168,232,0.1);
+    color: #b8a8e8;
+}
+
+body.dark .nav-dropdown-header strong { color: #ede8ff; }
+
+/* Glass cards */
+body.dark .section-card,
+body.dark .progress-section {
+    background: rgba(26,22,40,0.85);
+    border-color: rgba(155,142,196,0.12);
+}
+
+body.dark .action-card {
+    background: rgba(26,22,40,0.85);
+    border-color: rgba(155,142,196,0.12);
+}
+
+body.dark .action-card:hover {
+    border-color: rgba(184,168,232,0.35);
+    box-shadow: 0 20px 50px rgba(155,142,196,0.15);
+}
+
+/* Task cards */
+body.dark .task-card,
+body.dark .course-card,
+body.dark .tstat-card,
+body.dark .notif-card,
+body.dark .day-column {
+    background: rgba(26,22,40,0.85);
+    border-color: rgba(155,142,196,0.12);
+}
+
+body.dark .notif-card.unread {
+    background: rgba(36,30,58,0.9);
+    border-left-color: #b8a8e8;
+}
+
+/* Room cards */
+body.dark .room-card-inner {
+    background: rgba(26,22,40,0.85);
+    border-color: rgba(155,142,196,0.12);
+}
+
+body.dark .room-card:hover .room-card-inner {
+    border-color: #b8a8e8;
+}
+
+body.dark .room-image {
+    background: linear-gradient(135deg, rgba(155,142,196,0.15), rgba(232,180,203,0.1));
+}
+
+/* Text */
+body.dark .section-title,
+body.dark .room-name,
+body.dark .task-title,
+body.dark .course-title,
+body.dark .result-title,
+body.dark .notif-message,
+body.dark .action-title,
+body.dark .mini-room-name,
+body.dark .comment-text,
+body.dark h1, body.dark h2,
+body.dark h3, body.dark h4 {
+    color: #ede8ff;
+}
+
+body.dark .room-desc,
+body.dark .task-desc,
+body.dark .course-meta,
+body.dark .result-meta,
+body.dark .notif-time,
+body.dark .action-desc,
+body.dark .mini-room-meta,
+body.dark .no-comments,
+body.dark .text-light,
+body.dark p {
+    color: #9888c0;
+}
+
+/* Inputs */
+body.dark .form-input,
+body.dark .form-group input,
+body.dark .form-group textarea,
+body.dark .form-group select {
+    background: rgba(26,22,40,0.8);
+    border-color: rgba(155,142,196,0.2);
+    color: #ede8ff;
+}
+
+body.dark .form-input:focus,
+body.dark .form-group input:focus,
+body.dark .form-group textarea:focus,
+body.dark .form-group select:focus {
+    border-color: #b8a8e8;
+    box-shadow: 0 0 0 4px rgba(184,168,232,0.1);
+    background: rgba(36,30,58,0.9);
+}
+
+/* Progress */
+body.dark .progress-bar { background: rgba(155,142,196,0.15); }
+
+/* Mini items */
+body.dark .mini-task,
+body.dark .mini-room {
+    background: rgba(155,142,196,0.08);
+}
+
+body.dark .mini-room:hover {
+    background: rgba(155,142,196,0.15);
+}
+
+/* Filters */
+body.dark .filter-btn {
+    background: rgba(26,22,40,0.8);
+    border-color: rgba(155,142,196,0.2);
+    color: #9888c0;
+}
+
+body.dark .filter-btn.active,
+body.dark .filter-btn:hover {
+    background: #9b8ec4;
+    border-color: #9b8ec4;
+    color: white;
+}
+
+/* Plan items */
+body.dark .plan-item { background: rgba(19,15,31,0.8); }
+body.dark .plan-subject { color: #ede8ff; }
+
+/* Modal */
+body.dark .modal-box {
+    background: rgba(26,22,40,0.98);
+    border: 1.5px solid rgba(155,142,196,0.15);
+}
+
+/* Badge */
+body.dark .badge-item {
+    background: linear-gradient(135deg, rgba(155,142,196,0.12), rgba(232,180,203,0.08));
+    border-color: rgba(155,142,196,0.2);
+    color: #ede8ff;
+}
+
+/* Search result */
+body.dark .search-result-item { border-bottom-color: rgba(155,142,196,0.12); }
+
+/* Comments */
+body.dark .comment-author { color: #ede8ff; }
+
+/* Task due */
+body.dark .task-due {
+    background: rgba(155,142,196,0.1);
+    color: #9888c0;
+}
+
+/* Btn outline */
+body.dark .btn-outline {
+    border-color: #9b8ec4;
+    color: #b8a8e8;
+}
+body.dark .btn-outline:hover {
+    background: #9b8ec4;
+    color: white;
+}
+
+/* Star buttons */
+body.dark .star     { color: rgba(155,142,196,0.3); }
+body.dark .star.filled { color: #e8d4a0; }
+body.dark .star-btn { color: rgba(155,142,196,0.3); }
+body.dark .star-btn.active { color: #e8d4a0; }
+
+/* Like btn */
+body.dark .btn-like { border-color: rgba(155,142,196,0.2); color: #9888c0; }
+body.dark .btn-like.liked { border-color: #f0c4d8; background: rgba(240,196,216,0.1); }
+
+/* Stat cards */
+body.dark .tstat-card.total  { border-top-color: #b8a8e8; }
+body.dark .tstat-card.todo   { border-top-color: #a8c8e8; }
+body.dark .tstat-card.inprog { border-top-color: #e8d4a0; }
+body.dark .tstat-card.done   { border-top-color: #a8d4c0; }
+
+body.dark .tstat-value { color: #ede8ff; }
+body.dark .tstat-label { color: #9888c0; }
+
+body.dark .main-with-nav { background: transparent; }

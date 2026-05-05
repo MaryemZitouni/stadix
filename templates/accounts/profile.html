@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mon Profil — Studix{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+
+    <!-- Carte profil -->
+    <div class="profile-card">
+        <div class="profile-avatar-section">
+            {% if user.avatar %}
+                <img src="{{ user.avatar.url }}" alt="avatar" class="profile-avatar">
+            {% else %}
+                <div class="profile-avatar-placeholder">
+                    {{ user.username|first|upper }}
+                </div>
+            {% endif %}
+            <h2>{{ user.username }}</h2>
+            <p class="profile-level" style="color: {{ level.color }}">
+                {{ level.icon }} {{ level.name }}
+            </p>
+        </div>
+
+        <div class="profile-stats">
+            <div class="pstat">
+                <strong>{{ user.points }}</strong>
+                <span>Points</span>
+            </div>
+            <div class="pstat">
+                <strong>{{ study_hours }}h</strong>
+                <span>Étude</span>
+            </div>
+            <div class="pstat">
+                <strong>{{ badges|length }}</strong>
+                <span>Badges</span>
+            </div>
+        </div>
+
+        <!-- Barre de progression -->
+        <div class="progress-section" style="margin-top: 20px;">
+            <div class="progress-header">
+                <span>Prochain niveau</span>
+                <span>{{ progress }}%</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" style="width: {{ progress }}%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Badges -->
+    {% if badges %}
+    <div class="section-card" style="margin-top: 20px;">
+        <h3 class="section-title">🎖️ Badges obtenus</h3>
+        <div class="badges-grid">
+            {% for badge in badges %}
+            <div class="badge-item">
+                <span class="badge-icon">{{ badge.icon }}</span>
+                <span class="badge-name">{{ badge.name }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Formulaire de modification -->
+    <div class="section-card" style="margin-top: 20px;">
+        <h3 class="section-title">✏️ Modifier le profil</h3>
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Prénom</label>
+                    {{ form.first_name }}
+                </div>
+                <div class="form-group">
+                    <label>Nom</label>
+                    {{ form.last_name }}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Email</label>
+                {{ form.email }}
+            </div>
+
+            <div class="form-group">
+                <label>Bio</label>
+                {{ form.bio }}
+            </div>
+
+            <div class="form-group">
+                <label>Photo de profil</label>
+                {{ form.avatar }}
+            </div>
+
+            <button type="submit" class="btn-primary">
+                💾 Sauvegarder
+            </button>
+        </form>
+    </div>
+
+</div>
+{% endblock %}

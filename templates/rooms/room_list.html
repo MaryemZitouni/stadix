@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Study Rooms — Studix{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/rooms.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="rooms-container">
+
+    <!-- Header -->
+    <div class="rooms-header">
+        <div>
+            <h1>📖 Study Rooms</h1>
+            <p>Rejoins une salle d'étude ou crée la tienne</p>
+        </div>
+        <a href="{% url 'room_create' %}" class="btn-primary">+ Créer une Room</a>
+    </div>
+
+    <!-- Recherche -->
+    <form method="GET" class="search-bar">
+        <input type="text" name="q" value="{{ query }}"
+               placeholder="🔍 Rechercher une room..." class="search-input">
+        <button type="submit" class="btn-primary">Rechercher</button>
+    </form>
+
+    <!-- Grille de rooms -->
+    {% if rooms %}
+    <div class="rooms-grid">
+        {% for room in rooms %}
+        <div class="room-card {% if room.id in joined_ids %}joined{% endif %}">
+            <div class="room-card-inner">
+
+                <!-- Image / Icône -->
+                <div class="room-image">
+                    {% if room.image %}
+                        <img src="{{ room.image.url }}" alt="{{ room.name }}">
+                    {% else %}
+                        <div class="room-icon-placeholder">
+                            {{ room.get_subject_icon }}
+                        </div>
+                    {% endif %}
+                    {% if room.id in joined_ids %}
+                        <span class="joined-badge">✓ Rejoint</span>
+                    {% endif %}
+                </div>
+
+                <!-- Contenu -->
+                <div class="room-content">
+                    <span class="room-subject">{{ room.get_subject_display }}</span>
+                    <h3 class="room-name">{{ room.name }}</h3>
+                    <p class="room-desc">{{ room.description|truncatechars:80 }}</p>
+
+                    <div class="room-stats">
+                        <span>👥 {{ room.member_count }} membres</span>
+                        <span>📄 {{ room.course_count }} PDFs</span>
+                    </div>
+
+                  <div class="room-actions">
+                    <a href="{% url 'room_detail' room.pk %}" class="btn-outline">
+                        Voir la room
+                    </a>
+                    {% if room.id not in joined_ids %}
+                    <a href="{% url 'room_join' room.pk %}" class="btn-primary btn-sm">
+                        Rejoindre
+                    </a>
+                    {% endif %}
+                    {% if request.user == room.created_by or request.user.role == 'admin' %}
+                    <a href="{% url 'room_edit' room.pk %}" class="btn-icon" title="Modifier">✏️</a>
+                    <a href="{% url 'room_delete' room.pk %}" class="btn-icon delete-btn"
+                    onclick="return confirm('Supprimer cette room ?')" title="Supprimer">🗑️</a>
+                    {% endif %}
+                </div>
+
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+        <p>🔍 Aucune room trouvée.</p>
+        <a href="{% url 'room_create' %}" class="btn-primary">Crée la première room !</a>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

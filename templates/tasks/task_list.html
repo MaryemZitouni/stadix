@@ -1,0 +1,242 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}To-Do List — Studix{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/tasks.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="tasks-container">
+
+    <!-- Header -->
+    <div class="tasks-header">
+        <div>
+            <h1>✅ Ma To-Do List</h1>
+            <p>Organise et suis tes tâches</p>
+        </div>
+        <a href="{% url 'planning' %}" class="btn-outline">📅 Voir le Planning</a>
+    </div>
+
+    <!-- Stats -->
+    <div class="task-stats">
+        <div class="tstat-card total">
+            <span class="tstat-icon">📋</span>
+            <span class="tstat-value">{{ total }}</span>
+            <span class="tstat-label">Total</span>
+        </div>
+        <div class="tstat-card todo">
+            <span class="tstat-icon">📝</span>
+            <span class="tstat-value">{{ todo }}</span>
+            <span class="tstat-label">À faire</span>
+        </div>
+        <div class="tstat-card inprog">
+            <span class="tstat-icon">⏳</span>
+            <span class="tstat-value">{{ in_prog }}</span>
+            <span class="tstat-label">En cours</span>
+        </div>
+        <div class="tstat-card done">
+            <span class="tstat-icon">✅</span>
+            <span class="tstat-value">{{ done }}</span>
+            <span class="tstat-label">Terminées</span>
+        </div>
+    </div>
+
+    <div class="tasks-layout">
+
+        <!-- Formulaire ajout -->
+        <div class="task-form-section section-card">
+            <h2 class="section-title">➕ Nouvelle tâche</h2>
+            <form method="POST" action="{% url 'task_create' %}">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label>Titre</label>
+                    {{ form.title }}
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    {{ form.description }}
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Priorité</label>
+                        {{ form.priority }}
+                    </div>
+                    <div class="form-group">
+                        <label>Statut</label>
+                        {{ form.status }}
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Date limite</label>
+                    {{ form.due_date }}
+                </div>
+                <button type="submit" class="btn-primary btn-full">
+                    ➕ Ajouter la tâche
+                </button>
+            </form>
+        </div>
+
+        <!-- Liste des tâches -->
+        <div class="task-list-section">
+
+            <!-- Filtres -->
+            <div class="filters-bar">
+                <a href="{% url 'task_list' %}"
+                   class="filter-btn {% if not status and not priority %}active{% endif %}">
+                    Toutes
+                </a>
+                <a href="?status=todo"
+                   class="filter-btn {% if status == 'todo' %}active{% endif %}">
+                    📋 À faire
+                </a>
+                <a href="?status=in_progress"
+                   class="filter-btn {% if status == 'in_progress' %}active{% endif %}">
+                    ⏳ En cours
+                </a>
+                <a href="?status=done"
+                   class="filter-btn {% if status == 'done' %}active{% endif %}">
+                    ✅ Terminées
+                </a>
+                <a href="?priority=high"
+                   class="filter-btn {% if priority == 'high' %}active{% endif %}">
+                    🔴 Urgentes
+                </a>
+            </div>
+
+            <!-- Tâches -->
+            {% if tasks %}
+                {% for task in tasks %}
+                <div class="task-card priority-{{ task.priority }} {% if task.is_done %}task-done{% endif %}">
+
+                    <!-- Toggle done -->
+                    <div class="task-check">
+                        <a href="{% url 'task_toggle' task.pk %}" class="check-btn">
+                            {% if task.is_done %}✅{% else %}⬜{% endif %}
+                        </a>
+                    </div>
+
+                    <!-- Contenu -->
+                    <div class="task-body">
+                        <div class="task-top">
+                            <h3 class="task-title">{{ task.title }}</h3>
+                            <div class="task-badges">
+                                <span class="priority-badge priority-{{ task.priority }}">
+                                    {{ task.get_priority_display }}
+                                </span>
+                                <span class="status-badge status-{{ task.status }}">
+                                    {{ task.get_status_display }}
+                                </span>
+                            </div>
+                        </div>
+                        {% if task.description %}
+                            <p class="task-desc">{{ task.description }}</p>
+                        {% endif %}
+                        {% if task.due_date %}
+                            <span class="task-due">📅 {{ task.due_date }}</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="task-actions">
+                        <!-- Bouton modifier -->
+                        <button class="btn-icon edit-btn"
+                                onclick="openEditModal(
+                                    '{{ task.pk }}',
+                                    '{{ task.title|escapejs }}',
+                                    '{{ task.description|escapejs }}',
+                                    '{{ task.priority }}',
+                                    '{{ task.status }}',
+                                    '{{ task.due_date }}'
+                                )">✏️</button>
+
+                        <!-- Bouton supprimer -->
+                        <a href="{% url 'task_delete' task.pk %}"
+                           class="btn-icon delete-btn"
+                           onclick="return confirm('Supprimer cette tâche ?')">🗑️</a>
+                    </div>
+
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <p>📭 Aucune tâche trouvée.</p>
+                    <p>Crée ta première tâche !</p>
+                </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal de modification -->
+<div class="modal-overlay" id="editModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>✏️ Modifier la tâche</h3>
+            <span class="modal-close" onclick="closeEditModal()">✕</span>
+        </div>
+        <form method="POST" id="editForm" action="">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>Titre</label>
+                <input type="text" name="title" id="edit_title" class="form-input">
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <textarea name="description" id="edit_desc" class="form-input" rows="3"></textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Priorité</label>
+                    <select name="priority" id="edit_priority" class="form-input">
+                        <option value="low">🟢 Faible</option>
+                        <option value="medium">🟡 Moyenne</option>
+                        <option value="high">🔴 Haute</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Statut</label>
+                    <select name="status" id="edit_status" class="form-input">
+                        <option value="todo">📋 À faire</option>
+                        <option value="in_progress">⏳ En cours</option>
+                        <option value="done">✅ Terminé</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Date limite</label>
+                <input type="date" name="due_date" id="edit_due" class="form-input">
+            </div>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button type="submit" class="btn-primary">💾 Sauvegarder</button>
+                <button type="button" onclick="closeEditModal()" class="btn-outline">Annuler</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openEditModal(pk, title, desc, priority, status, due) {
+    document.getElementById('editForm').action = `/tasks/${pk}/update/`;
+    document.getElementById('edit_title').value    = title;
+    document.getElementById('edit_desc').value     = desc;
+    document.getElementById('edit_priority').value = priority;
+    document.getElementById('edit_status').value   = status;
+    document.getElementById('edit_due').value      = due;
+    document.getElementById('editModal').classList.add('active');
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').classList.remove('active');
+}
+
+// Fermer en cliquant dehors
+document.getElementById('editModal').addEventListener('click', function(e) {
+    if (e.target === this) closeEditModal();
+});
+</script>
+{% endblock %}
